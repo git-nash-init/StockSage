@@ -86,11 +86,27 @@ export default function ChartPage() {
       });
 
       const stock = POPULAR_STOCKS.find((s) => s.nse_symbol === symbol) ?? POPULAR_STOCKS[0];
-      const data = genCandles(
-        symbol.split("").reduce((a, c) => a + c.charCodeAt(0), 0),
-        stock.live_close,
-        TF_DAYS[tf],
-      );
+      let data: Candle[] = [];
+      try {
+        const res = await fetch(`/api/history/${symbol}?days=${Math.round(TF_DAYS[tf] * 1.55) + 40}`);
+        if (res.ok) {
+          const json = await res.json();
+          data = (json.candles as Candle[]).slice(-TF_DAYS[tf]);
+        }
+      } catch {
+        /* fall back below */
+      }
+      if (disposed) {
+        chart.remove();
+        return;
+      }
+      if (data.length < 5) {
+        data = genCandles(
+          symbol.split("").reduce((a, c) => a + c.charCodeAt(0), 0),
+          stock.live_close,
+          TF_DAYS[tf],
+        );
+      }
 
       const candles = chart.addSeries(CandlestickSeries, {
         upColor: "#16a34a",

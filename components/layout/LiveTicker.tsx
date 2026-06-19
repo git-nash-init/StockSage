@@ -3,12 +3,13 @@
 import { ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useUI } from "@/components/layout/ui-context";
-import { POPULAR_STOCKS } from "@/lib/mock/stocks";
+import { usePopularQuotes } from "@/lib/use-quotes";
 import { inr, pct } from "@/lib/utils";
 
 export function LiveTicker() {
   const { tickerOpen, setTickerOpen } = useUI();
-  const items = [...POPULAR_STOCKS, ...POPULAR_STOCKS]; // duplicate for seamless loop
+  const { quotes, live } = usePopularQuotes();
+  const items = [...quotes, ...quotes]; // duplicate for seamless loop
 
   return (
     <div
@@ -22,16 +23,23 @@ export function LiveTicker() {
           style={{ color: "var(--fg-muted)" }}
           aria-expanded={tickerOpen}
         >
-          <span
-            className="flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wide"
-            style={{ background: "var(--up-soft)", color: "var(--up)" }}
-          >
-            <span className="live-dot h-1.5 w-1.5 rounded-full" style={{ background: "var(--up)" }} />
-            EOD
-          </span>
-          <span className="hidden sm:inline" style={{ color: "var(--fg-subtle)" }}>
-            Markets closed · last close
-          </span>
+          {(() => {
+            const open = quotes.some((q) => !q.stale);
+            return (
+              <>
+                <span
+                  className="flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wide"
+                  style={{ background: "var(--up-soft)", color: "var(--up)" }}
+                >
+                  <span className="live-dot h-1.5 w-1.5 rounded-full" style={{ background: "var(--up)" }} />
+                  {open ? "LIVE" : "EOD"}
+                </span>
+                <span className="hidden sm:inline" style={{ color: "var(--fg-subtle)" }}>
+                  {live ? (open ? "NSE/BSE · live" : "Markets closed · last close") : "loading…"}
+                </span>
+              </>
+            );
+          })()}
         </button>
 
         <div className="relative flex-1 overflow-hidden">

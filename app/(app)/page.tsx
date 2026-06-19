@@ -7,13 +7,30 @@ import { SageMascot } from "@/components/brand/SageMascot";
 import { ResearchingStep } from "@/components/chat/ResearchingStep";
 import { StockAnalysisCard } from "@/components/chat/StockAnalysisCard";
 import { useUI } from "@/components/layout/ui-context";
-import {
-  PROMPT_SUGGESTIONS,
-  RELIANCE_ANALYSIS,
-  analysisFromQuote,
-  findQuote,
-} from "@/lib/mock/stocks";
+import { PROMPT_SUGGESTIONS, findQuote } from "@/lib/mock/stocks";
 import type { StockAnalysis } from "@/lib/types";
+
+/** Extract a likely NSE symbol/company from a free-text query. */
+function resolveSymbol(query: string): string | null {
+  const q = findQuote(query);
+  return q?.nse_symbol ?? null;
+}
+
+async function fetchAnalysis(query: string): Promise<{ analysis?: StockAnalysis; text?: string }> {
+  const symbol = resolveSymbol(query);
+  if (!symbol) {
+    return {
+      text: "I can research any NSE/BSE listed company. Try mentioning a stock — e.g. “Quick take on Reliance”, “Is Infosys cheap?”, or tap a suggestion below.",
+    };
+  }
+  try {
+    const res = await fetch(`/api/analyze/${symbol}`);
+    if (res.ok) return { analysis: (await res.json()) as StockAnalysis };
+  } catch {
+    /* fall through */
+  }
+  return { text: `I couldn't reach live data for ${symbol} just now. Please try again in a moment.` };
+}
 
 interface UserMsg {
   id: string;
@@ -30,18 +47,6 @@ interface BotMsg {
   text?: string;
 }
 type Msg = UserMsg | BotMsg;
-
-function buildAnalysis(query: string): { analysis?: StockAnalysis; text?: string } {
-  const q = findQuote(query);
-  if (!q) {
-    if (/reliance/i.test(query)) return { analysis: RELIANCE_ANALYSIS };
-    return {
-      text: "I can research any NSE/BSE listed company. Try mentioning a stock — e.g. “Quick take on Reliance”, “Is Infosys cheap?”, or tap a suggestion below.",
-    };
-  }
-  if (q.nse_symbol === "RELIANCE") return { analysis: RELIANCE_ANALYSIS };
-  return { analysis: analysisFromQuote(q) };
-}
 
 export default function ChatbotPage() {
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -64,25 +69,31 @@ export default function ChatbotPage() {
     setInput("");
     setFreeLeft((n) => Math.max(0, n - 1));
 
-    const delay = mode === "deep" ? 2600 : 1500;
-    setTimeout(() => {
-      const result = buildAnalysis(trimmed);
-      setMessages((m) =>
-        m.map((msg) =>
-          msg.id === botId
-            ? {
-                ...(msg as BotMsg),
-                status: result.analysis ? "done" : "text",
-                analysis: result.analysis,
-                text: result.text,
-              }
-            : msg,
-        ),
-      );
-      requestAnimationFrame(() =>
-        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }),
-      );
-    }, delay);
+    const minDelay = mode === "deep" ? 2200 : 1200;
+    const started = Date.now();
+    void (async () => {
+      const result = await fetchAnalysis(trimmed);
+      const wait = Math.max(0, minDelay - (Date.now() - started));
+      setTimeout(() => {
+        const elapsed = +((Date.now() - started) / 1000).toFixed(2);
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === botId
+              ? {
+                  ...(msg as BotMsg),
+                  status: result.analysis ? "done" : "text",
+                  analysis: result.analysis,
+                  text: result.text,
+                  seconds: elapsed,
+                }
+              : msg,
+          ),
+        );
+        requestAnimationFrame(() =>
+          scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }),
+        );
+      }, wait);
+    })();
 
     requestAnimationFrame(() =>
       scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }),

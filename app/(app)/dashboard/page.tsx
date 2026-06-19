@@ -3,16 +3,18 @@
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Activity, Star } from "lucide-react";
 import Link from "next/link";
-import { INDICES, POPULAR_STOCKS } from "@/lib/mock/stocks";
+import { INDICES } from "@/lib/mock/stocks";
+import { usePopularQuotes } from "@/lib/use-quotes";
 import { inr, pct } from "@/lib/utils";
 import type { StockQuote } from "@/lib/types";
 
-const gainers = [...POPULAR_STOCKS].sort((a, b) => b.live_change_pct - a.live_change_pct).slice(0, 5);
-const losers = [...POPULAR_STOCKS].sort((a, b) => a.live_change_pct - b.live_change_pct).slice(0, 5);
-const active = [...POPULAR_STOCKS].sort((a, b) => b.volume - a.volume).slice(0, 5);
-const watchlist = POPULAR_STOCKS.slice(0, 4);
-
 export default function DashboardPage() {
+  const { quotes } = usePopularQuotes();
+  const gainers = [...quotes].sort((a, b) => b.live_change_pct - a.live_change_pct).slice(0, 5);
+  const losers = [...quotes].sort((a, b) => a.live_change_pct - b.live_change_pct).slice(0, 5);
+  const active = [...quotes].sort((a, b) => b.volume - a.volume).slice(0, 5);
+  const watchlist = quotes.slice(0, 4);
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
       <div>
@@ -82,7 +84,7 @@ export default function DashboardPage() {
             Popular Stocks
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            {POPULAR_STOCKS.slice(0, 10).map((s) => (
+            {quotes.slice(0, 10).map((s) => (
               <Row key={s.nse_symbol} s={s} />
             ))}
           </div>
