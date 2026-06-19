@@ -9,6 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/google": "^3.0.83",
+    "ai": "^6.0.208",
     "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",
     "lightweight-charts": "^5.2.0",

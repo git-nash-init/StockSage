@@ -7,29 +7,26 @@ import { SageMascot } from "@/components/brand/SageMascot";
 import { ResearchingStep } from "@/components/chat/ResearchingStep";
 import { StockAnalysisCard } from "@/components/chat/StockAnalysisCard";
 import { useUI } from "@/components/layout/ui-context";
-import { PROMPT_SUGGESTIONS, findQuote } from "@/lib/mock/stocks";
+import { PROMPT_SUGGESTIONS } from "@/lib/mock/stocks";
 import type { StockAnalysis } from "@/lib/types";
 
-/** Extract a likely NSE symbol/company from a free-text query. */
-function resolveSymbol(query: string): string | null {
-  const q = findQuote(query);
-  return q?.nse_symbol ?? null;
-}
-
+/** Ask the Gemini-powered chat endpoint; returns a structured card or a text reply. */
 async function fetchAnalysis(query: string): Promise<{ analysis?: StockAnalysis; text?: string }> {
-  const symbol = resolveSymbol(query);
-  if (!symbol) {
-    return {
-      text: "I can research any NSE/BSE listed company. Try mentioning a stock — e.g. “Quick take on Reliance”, “Is Infosys cheap?”, or tap a suggestion below.",
-    };
-  }
   try {
-    const res = await fetch(`/api/analyze/${symbol}`);
-    if (res.ok) return { analysis: (await res.json()) as StockAnalysis };
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.kind === "analysis") return { analysis: data.analysis as StockAnalysis };
+      return { text: data.text as string };
+    }
   } catch {
     /* fall through */
   }
-  return { text: `I couldn't reach live data for ${symbol} just now. Please try again in a moment.` };
+  return { text: "I couldn't reach the research service just now. Please try again in a moment." };
 }
 
 interface UserMsg {

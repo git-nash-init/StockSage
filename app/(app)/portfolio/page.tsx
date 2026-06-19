@@ -11,7 +11,8 @@ const DONUT_COLORS = ["#02634d", "#04a37d", "#2bd09b", "#f59e0b", "#1b5f8c", "#e
 
 export default function PortfolioPage() {
   const [holdings, setHoldings] = useState<Holding[]>(SAMPLE_HOLDINGS);
-  const [reviewed, setReviewed] = useState(false);
+  const [reviewBullets, setReviewBullets] = useState<string[] | null>(null);
+  const [reviewing, setReviewing] = useState(false);
 
   const stats = useMemo(() => {
     const invested = holdings.reduce((s, h) => s + h.avg * h.qty, 0);
@@ -34,6 +35,33 @@ export default function PortfolioPage() {
         ltp: Number(c[4]) || Number(c[3]) || 0,
       }));
     if (parsed.length) setHoldings(parsed);
+  };
+
+  const runReview = async () => {
+    setReviewing(true);
+    setReviewBullets(null);
+    try {
+      const payload = holdings.map((h) => ({
+        ...h,
+        pnl: Math.round((h.ltp - h.avg) * h.qty),
+        weight: +(((h.ltp * h.qty) / stats.current) * 100).toFixed(1),
+      }));
+      const res = await fetch("/api/portfolio-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ holdings: payload }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setReviewBullets(Array.isArray(data.bullets) && data.bullets.length ? data.bullets : ["No review available right now."]);
+      } else {
+        setReviewBullets(["I couldn't reach the AI service just now. Please try again."]);
+      }
+    } catch {
+      setReviewBullets(["I couldn't reach the AI service just now. Please try again."]);
+    } finally {
+      setReviewing(false);
+    }
   };
 
   return (
@@ -167,26 +195,40 @@ export default function PortfolioPage() {
           </div>
           <motion.button
             whileTap={{ scale: 0.95 }}
-            onClick={() => setReviewed(true)}
-            className="rounded-xl px-4 py-2.5 text-sm font-semibold text-white"
+            onClick={runReview}
+            disabled={reviewing}
+            className="rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
             style={{ background: "var(--brand-gradient)" }}
           >
-            Review my portfolio
+            {reviewing ? "Reviewing…" : "Review my portfolio"}
           </motion.button>
         </div>
-        {reviewed && (
+        {(reviewing || reviewBullets) && (
           <motion.ul
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             className="mt-4 space-y-1.5 border-t pt-4 text-sm"
             style={{ borderColor: "var(--border)", color: "var(--fg-muted)" }}
           >
-            <li>• IT exposure (TCS + Infosys) is dragging — both sit well below cost on weak sector momentum.</li>
-            <li>• Banks (HDFC) are your healthiest sleeve; trimming ITC could cut a persistent loser.</li>
-            <li>• Top-2 names are ~55% of the book — consider diversifying single-stock risk.</li>
-            <li className="text-[11px]" style={{ color: "var(--fg-faint)" }}>
-              Sage can make mistakes. Not investment advice.
-            </li>
+            {reviewing ? (
+              <>
+                <li className="skeleton h-4 w-3/4 rounded" />
+                <li className="skeleton h-4 w-2/3 rounded" />
+                <li className="skeleton h-4 w-4/5 rounded" />
+              </>
+            ) : (
+              <>
+                {reviewBullets!.map((b, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span style={{ color: "var(--brand)" }}>•</span>
+                    <span>{b}</span>
+                  </li>
+                ))}
+                <li className="text-[11px]" style={{ color: "var(--fg-faint)" }}>
+                  Sage can make mistakes. Not investment advice.
+                </li>
+              </>
+            )}
           </motion.ul>
         )}
       </div>

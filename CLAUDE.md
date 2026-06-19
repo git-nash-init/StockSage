@@ -32,7 +32,9 @@ visual design follows EvenStocks' public design tokens.
 
 ## Status
 - DONE **Phase A — full UI/UX** on mock data (dark + light), all pages, `npm run build` passes.
-- TODO **Phase B** — Yahoo Finance route handlers (`app/api/**`) + technicals (RSI, DMA, returns). No key.
+- DONE **Phase B** — Yahoo Finance live data: `lib/yahoo.ts` + `app/api/**` (popular/quote/history/
+  analyze/search), `buildAnalysis()` computes RSI/DMA/returns/signal. Ticker, dashboard, chat, chart
+  all use live data with mock fallback. `usePopularQuotes` hook polls every 30s.
 - TODO **Phase C** — Gemini 2.5 Flash agentic chat: `app/api/chat/route.ts` with `streamText` + tools
   (`getQuote`,`getFundamentals`,`getNews`,`getFilings`) and `streamObject` for the card schema.
   Needs `GOOGLE_GENERATIVE_AI_API_KEY` (free at aistudio.google.com).
