@@ -1,13 +1,68 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Lock, ArrowRight } from "lucide-react";
+import { Mail, Lock, ArrowRight, AlertCircle, CheckCircle } from "lucide-react";
 import { SageMascot } from "@/components/brand/SageMascot";
 import { Logo } from "@/components/brand/Logo";
+import { createClient } from "@/lib/supabase/client";
 
 export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const supabase = createClient();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    if (isSignup) {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) {
+        setError(error.message);
+      } else {
+        setSuccess("Check your email to confirm your account, then log in.");
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setError(error.message);
+      } else {
+        router.push("/");
+        router.refresh();
+      }
+    }
+    setLoading(false);
+  };
+
+  const handleGoogle = async () => {
+    setLoading(true);
+    setError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) {
+      setError(error.message);
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="grid min-h-dvh lg:grid-cols-2" style={{ background: "var(--bg)" }}>
       {/* Brand panel */}
@@ -50,8 +105,24 @@ export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
             {isSignup ? "Start researching in seconds — it's free." : "Log in to continue researching."}
           </p>
 
+          {error && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm" style={{ background: "color-mix(in srgb, var(--down) 12%, transparent)", color: "var(--down)" }}>
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm" style={{ background: "color-mix(in srgb, var(--up) 12%, transparent)", color: "var(--up)" }}>
+              <CheckCircle size={16} className="mt-0.5 shrink-0" />
+              {success}
+            </div>
+          )}
+
           <button
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold"
+            onClick={handleGoogle}
+            disabled={loading}
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold disabled:opacity-60"
             style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--fg)" }}
           >
             <GoogleIcon /> Continue with Google
@@ -62,15 +133,30 @@ export function AuthScreen({ mode }: { mode: "login" | "signup" }) {
             <span className="h-px flex-1" style={{ background: "var(--border)" }} />
           </div>
 
-          <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
-            <Field icon={<Mail size={16} />} type="email" placeholder="you@email.com" />
-            <Field icon={<Lock size={16} />} type="password" placeholder="Password" />
+          <form className="space-y-3" onSubmit={handleSubmit}>
+            <Field
+              icon={<Mail size={16} />}
+              type="email"
+              placeholder="you@email.com"
+              value={email}
+              onChange={setEmail}
+            />
+            <Field
+              icon={<Lock size={16} />}
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={setPassword}
+            />
             <motion.button
               whileTap={{ scale: 0.97 }}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold text-white"
+              type="submit"
+              disabled={loading || !!success}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold text-white disabled:opacity-60"
               style={{ background: "var(--brand-gradient)" }}
             >
-              {isSignup ? "Create account" : "Log in"} <ArrowRight size={16} />
+              {loading ? "Please wait…" : isSignup ? "Create account" : "Log in"}{" "}
+              {!loading && <ArrowRight size={16} />}
             </motion.button>
           </form>
 
@@ -95,10 +181,14 @@ function Field({
   icon,
   type,
   placeholder,
+  value,
+  onChange,
 }: {
   icon: React.ReactNode;
   type: string;
   placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
 }) {
   return (
     <div
@@ -109,6 +199,9 @@ function Field({
       <input
         type={type}
         placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required
         className="flex-1 bg-transparent py-2.5 text-sm outline-none"
         style={{ color: "var(--fg)" }}
       />

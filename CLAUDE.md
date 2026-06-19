@@ -38,8 +38,12 @@ visual design follows EvenStocks' public design tokens.
 - DONE **Phase C** — Gemini 2.5 Flash via `@ai-sdk/google`. `lib/ai/gemini.ts`: enrichAnalysis,
   chatAnswer, runCommittee, reviewPortfolio (generateText + Output.object). Routes `/api/chat`,
   `/api/committee`, `/api/portfolio-review`. Key in `.env.local`. (Future polish: token streaming.)
-- TODO **Phase D** — Supabase auth + schema (profiles, watchlists, portfolios, holdings, chat, usage)
-  + RLS + free-message gating. Provision via Supabase MCP.
+- DONE **Phase D** — Supabase (project `zxrizitsuturojoejnxj`, ap-south-1). Schema: `profiles`,
+  `watchlists`, `portfolios`, `holdings`, `chat_sessions`, `messages`, `usage` (all RLS). Clients:
+  `lib/supabase/{client,server,middleware}.ts`. `middleware.ts` refreshes sessions. Auth wired in
+  `components/auth/AuthScreen.tsx` (email/password + Google OAuth). `lib/use-user.ts` hook.
+  TopBar shows user initial / sign-out. Chat page gates anon users at 3 free messages.
+  ⚠️ Google OAuth still needs credentials in Supabase dashboard.
 - TODO **Phase E** — deploy on Vercel.
 
 ## Commands

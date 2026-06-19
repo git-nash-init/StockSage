@@ -1,14 +1,25 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Search, Zap, Telescope, SquarePen, LineChart, Sun, Moon, MoreHorizontal } from "lucide-react";
+import { Search, Zap, Telescope, SquarePen, LineChart, Sun, Moon, MoreHorizontal, LogIn } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { useUI } from "@/components/layout/ui-context";
+import { useUser } from "@/lib/use-user";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 export function TopBar() {
   const { theme, toggle } = useTheme();
   const { mode, setMode } = useUI();
+  const { user } = useUser();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.refresh();
+  };
 
   return (
     <header
@@ -70,6 +81,21 @@ export function TopBar() {
         <IconBtn label="Toggle theme" onClick={toggle}>
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
         </IconBtn>
+        {user ? (
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            onClick={handleSignOut}
+            title={`Signed in as ${user.email} — click to sign out`}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold text-white"
+            style={{ background: "var(--brand-gradient)" }}
+          >
+            {(user.email?.[0] ?? "U").toUpperCase()}
+          </motion.button>
+        ) : (
+          <IconBtn label="Sign in" onClick={() => router.push("/login")}>
+            <LogIn size={18} />
+          </IconBtn>
+        )}
         <IconBtn label="More">
           <MoreHorizontal size={18} />
         </IconBtn>

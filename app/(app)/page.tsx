@@ -7,6 +7,7 @@ import { SageMascot } from "@/components/brand/SageMascot";
 import { ResearchingStep } from "@/components/chat/ResearchingStep";
 import { StockAnalysisCard } from "@/components/chat/StockAnalysisCard";
 import { useUI } from "@/components/layout/ui-context";
+import { useUser } from "@/lib/use-user";
 import { PROMPT_SUGGESTIONS } from "@/lib/mock/stocks";
 import type { StockAnalysis } from "@/lib/types";
 
@@ -50,6 +51,7 @@ export default function ChatbotPage() {
   const [input, setInput] = useState("");
   const [freeLeft, setFreeLeft] = useState(3);
   const { mode } = useUI();
+  const { user } = useUser();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const send = (text: string) => {
@@ -130,16 +132,21 @@ export default function ChatbotPage() {
           <Composer value={input} onChange={setInput} onSend={() => send(input)} />
           {!empty && (
             <p className="mt-2 text-center text-xs" style={{ color: "var(--fg-faint)" }}>
-              {freeLeft > 0 ? (
+              {user ? (
+                <>Sage can make mistakes. Not investment advice.</>
+              ) : freeLeft > 0 ? (
                 <>
-                  <span style={{ color: "var(--warning)" }}>{freeLeft} free messages left</span> —{" "}
+                  <span style={{ color: "var(--warning)" }}>{freeLeft} free message{freeLeft !== 1 ? "s" : ""} left</span>{" "}—{" "}
                   <a href="/signup" className="font-semibold underline" style={{ color: "var(--brand)" }}>
                     sign up free
-                  </a>
-                  .
+                  </a>{" "}for unlimited.
                 </>
               ) : (
-                <>Sage can make mistakes. Not investment advice.</>
+                <>
+                  <a href="/signup" className="font-semibold" style={{ color: "var(--brand)" }}>
+                    Sign up free
+                  </a>{" "}to keep chatting with Sage — it&apos;s free, always.
+                </>
               )}
             </p>
           )}
