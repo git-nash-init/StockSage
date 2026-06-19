@@ -35,9 +35,9 @@ visual design follows EvenStocks' public design tokens.
 - DONE **Phase B** — Yahoo Finance live data: `lib/yahoo.ts` + `app/api/**` (popular/quote/history/
   analyze/search), `buildAnalysis()` computes RSI/DMA/returns/signal. Ticker, dashboard, chat, chart
   all use live data with mock fallback. `usePopularQuotes` hook polls every 30s.
-- TODO **Phase C** — Gemini 2.5 Flash agentic chat: `app/api/chat/route.ts` with `streamText` + tools
-  (`getQuote`,`getFundamentals`,`getNews`,`getFilings`) and `streamObject` for the card schema.
-  Needs `GOOGLE_GENERATIVE_AI_API_KEY` (free at aistudio.google.com).
+- DONE **Phase C** — Gemini 2.5 Flash via `@ai-sdk/google`. `lib/ai/gemini.ts`: enrichAnalysis,
+  chatAnswer, runCommittee, reviewPortfolio (generateText + Output.object). Routes `/api/chat`,
+  `/api/committee`, `/api/portfolio-review`. Key in `.env.local`. (Future polish: token streaming.)
 - TODO **Phase D** — Supabase auth + schema (profiles, watchlists, portfolios, holdings, chat, usage)
   + RLS + free-message gating. Provision via Supabase MCP.
 - TODO **Phase E** — deploy on Vercel.
