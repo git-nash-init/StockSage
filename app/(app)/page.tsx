@@ -1,24 +1,35 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Paperclip, AtSign, Mic, ArrowUp, ArrowRight, Sparkles } from "lucide-react";
+import { Paperclip, AtSign, Mic, ArrowUp, ArrowRight, Sparkles, Clock } from "lucide-react";
 import { SageMascot } from "@/components/brand/SageMascot";
 import { ResearchingStep } from "@/components/chat/ResearchingStep";
 import { StockAnalysisCard } from "@/components/chat/StockAnalysisCard";
 import { useUI } from "@/components/layout/ui-context";
 import { useUser } from "@/lib/use-user";
 import { PROMPT_SUGGESTIONS } from "@/lib/mock/stocks";
+import { AI_DAILY_LIMIT } from "@/lib/ai-config";
 import type { StockAnalysis } from "@/lib/types";
 
-/** Ask the Gemini-powered chat endpoint; returns a structured card or a text reply. */
-async function fetchAnalysis(query: string): Promise<{ analysis?: StockAnalysis; text?: string }> {
+interface FetchResult {
+  analysis?: StockAnalysis;
+  text?: string;
+  rateLimited?: boolean;
+  resetAt?: string;
+}
+
+async function fetchAnalysis(query: string): Promise<FetchResult> {
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query }),
     });
+    if (res.status === 429) {
+      const data = await res.json();
+      return { rateLimited: true, resetAt: data.resetAt as string };
+    }
     if (res.ok) {
       const data = await res.json();
       if (data.kind === "analysis") return { analysis: data.analysis as StockAnalysis };
@@ -30,29 +41,36 @@ async function fetchAnalysis(query: string): Promise<{ analysis?: StockAnalysis;
   return { text: "I couldn't reach the research service just now. Please try again in a moment." };
 }
 
-interface UserMsg {
-  id: string;
-  role: "user";
-  text: string;
-}
+interface UserMsg { id: string; role: "user"; text: string }
 interface BotMsg {
   id: string;
   role: "bot";
-  status: "researching" | "done" | "text";
+  status: "researching" | "done" | "text" | "rate_limited";
   query: string;
   seconds: number;
   analysis?: StockAnalysis;
   text?: string;
+  resetAt?: string;
 }
 type Msg = UserMsg | BotMsg;
 
 export default function ChatbotPage() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
-  const [freeLeft, setFreeLeft] = useState(3);
+  const [freeLeft, setFreeLeft] = useState(3);        // anon soft-gate (client-side)
+  const [aiLeft, setAiLeft] = useState<number | null>(null); // logged-in server gate
   const { mode } = useUI();
-  const { user } = useUser();
+  const { user, loading: userLoading } = useUser();
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Fetch server-side usage for logged-in users
+  useEffect(() => {
+    if (!user) return;
+    fetch("/api/usage")
+      .then((r) => r.json())
+      .then((d) => { if (d.authenticated) setAiLeft(d.remaining as number); })
+      .catch(() => {});
+  }, [user]);
 
   const send = (text: string) => {
     const trimmed = text.trim();
@@ -60,13 +78,14 @@ export default function ChatbotPage() {
     const userId = crypto.randomUUID();
     const botId = crypto.randomUUID();
     const seconds = +(3 + Math.random() * 18).toFixed(2);
+
     setMessages((m) => [
       ...m,
       { id: userId, role: "user", text: trimmed },
       { id: botId, role: "bot", status: "researching", query: trimmed, seconds },
     ]);
     setInput("");
-    setFreeLeft((n) => Math.max(0, n - 1));
+    if (!user) setFreeLeft((n) => Math.max(0, n - 1));
 
     const minDelay = mode === "deep" ? 2200 : 1200;
     const started = Date.now();
@@ -80,14 +99,24 @@ export default function ChatbotPage() {
             msg.id === botId
               ? {
                   ...(msg as BotMsg),
-                  status: result.analysis ? "done" : "text",
+                  status: result.rateLimited
+                    ? "rate_limited"
+                    : result.analysis
+                      ? "done"
+                      : "text",
                   analysis: result.analysis,
                   text: result.text,
+                  resetAt: result.resetAt,
                   seconds: elapsed,
                 }
               : msg,
           ),
         );
+        if (result.rateLimited) {
+          setAiLeft(0);
+        } else if (user && aiLeft !== null) {
+          setAiLeft((n) => Math.max(0, (n ?? AI_DAILY_LIMIT) - 1));
+        }
         requestAnimationFrame(() =>
           scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }),
         );
@@ -130,22 +159,38 @@ export default function ChatbotPage() {
       <div className="shrink-0 px-4 pb-4">
         <div className="mx-auto w-full max-w-3xl">
           <Composer value={input} onChange={setInput} onSend={() => send(input)} />
-          {!empty && (
+          {!empty && !userLoading && (
             <p className="mt-2 text-center text-xs" style={{ color: "var(--fg-faint)" }}>
               {user ? (
-                <>Sage can make mistakes. Not investment advice.</>
+                aiLeft !== null && aiLeft <= 2 ? (
+                  <>
+                    <span style={{ color: aiLeft === 0 ? "var(--down)" : "var(--warning)" }}>
+                      {aiLeft === 0
+                        ? "Daily AI limit reached."
+                        : `${aiLeft} of ${AI_DAILY_LIMIT} AI messages left today.`}
+                    </span>
+                    {aiLeft === 0 && " Resets in 24 h."}
+                  </>
+                ) : (
+                  <>Sage can make mistakes. Not investment advice.</>
+                )
               ) : freeLeft > 0 ? (
                 <>
-                  <span style={{ color: "var(--warning)" }}>{freeLeft} free message{freeLeft !== 1 ? "s" : ""} left</span>{" "}—{" "}
+                  <span style={{ color: "var(--warning)" }}>
+                    {freeLeft} free message{freeLeft !== 1 ? "s" : ""} left
+                  </span>{" "}
+                  —{" "}
                   <a href="/signup" className="font-semibold underline" style={{ color: "var(--brand)" }}>
                     sign up free
-                  </a>{" "}for unlimited.
+                  </a>{" "}
+                  for more.
                 </>
               ) : (
                 <>
                   <a href="/signup" className="font-semibold" style={{ color: "var(--brand)" }}>
                     Sign up free
-                  </a>{" "}to keep chatting with Sage — it&apos;s free, always.
+                  </a>{" "}
+                  to keep chatting with Sage — it&apos;s free, always.
                 </>
               )}
             </p>
@@ -157,10 +202,29 @@ export default function ChatbotPage() {
 }
 
 function BotBubble({ msg }: { msg: BotMsg }) {
+  if (msg.status === "rate_limited") {
+    const resetTime = msg.resetAt ? new Date(msg.resetAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
+    return (
+      <div
+        className="surface-card flex items-start gap-3 px-4 py-3 text-sm"
+        style={{ color: "var(--fg-muted)", borderColor: "var(--warning)" }}
+      >
+        <Clock size={16} className="mt-0.5 shrink-0" style={{ color: "var(--warning)" }} />
+        <span>
+          You&apos;ve used all {AI_DAILY_LIMIT} AI messages for today.
+          {resetTime && <> Your limit resets at <strong>{resetTime}</strong>.</>}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       {msg.status === "researching" ? (
-        <div className="surface-card flex items-center gap-3 px-4 py-3" style={{ background: "var(--brand-gradient)" }}>
+        <div
+          className="surface-card flex items-center gap-3 px-4 py-3"
+          style={{ background: "var(--brand-gradient)" }}
+        >
           <span className="flex gap-1">
             {[0, 1, 2].map((i) => (
               <motion.span
@@ -200,7 +264,10 @@ function EmptyState({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center px-4 py-10 text-center">
       <SageMascot size={170} />
-      <h1 className="mt-3 text-3xl font-extrabold" style={{ fontFamily: "var(--font-display)", color: "var(--fg-strong)" }}>
+      <h1
+        className="mt-3 text-3xl font-extrabold"
+        style={{ fontFamily: "var(--font-display)", color: "var(--fg-strong)" }}
+      >
         Hi, I&apos;m <span style={{ color: "var(--brand)" }}>Sage.</span>
       </h1>
       <p className="mt-1 text-lg" style={{ color: "var(--fg-muted)" }}>
@@ -271,7 +338,7 @@ function Composer({
           }
         }}
         rows={1}
-        placeholder="Ask StockSage anything about stocks… (Type @ to mention a stock)"
+        placeholder="Ask StockSage anything about stocks…"
         className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent py-2 text-sm outline-none"
         style={{ color: "var(--fg)" }}
       />
