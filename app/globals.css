@@ -1,26 +1,269 @@
 @import "tailwindcss";
 
+/* ============================================================
+   StockSage design tokens (faithful to EvenStocks, rebranded)
+   Default theme = dark. Light values under :root,
+   dark values applied on [data-theme="dark"].
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand green scale */
+  --brand-50: #f2fff8;
+  --brand-100: #e7f2ee;
+  --brand-300: #2bd09b;
+  --brand-400: #04a37d;
+  --brand-500: #02634d;
+  --brand-600: #024e3a;
+  --brand-700: #014a38;
+  --brand-gradient: linear-gradient(135deg, #02634d, #014a38);
+  --brand-gradient-r: linear-gradient(135deg, #2bd09b, #02634d);
+
+  /* Semantic market colors */
+  --up: #16a34a;
+  --up-soft: #16a34a1f;
+  --down: #dc2626;
+  --down-soft: #dc26261f;
+  --hold: #6b7280;
+  --hold-soft: #6b728026;
+  --warning: #f59e0b;
+  --warning-soft: #fbca3e;
+  --info: #1b5f8c;
+  --rose: #e24a68;
+
+  /* Surfaces (light) */
+  --bg: #f7fcfa;
+  --bg-soft: #f7faf9;
+  --bg-muted: #f8f9fa;
+  --surface: #ffffff;
+  --surface-2: #f6faf8;
+  --border: #e3e8e5;
+  --border-soft: #eef1ef;
+  --divider: #dddddd;
+
+  /* Foreground (light) */
+  --fg: #0f172a;
+  --fg-strong: #111827;
+  --fg-muted: #4b5563;
+  --fg-subtle: #6b7280;
+  --fg-faint: #9ca3af;
+  --fg-on-brand: #ffffff;
+
+  /* Sidebar / topbar (light) */
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e5e7eb;
+  --sidebar-text: #1f2937;
+  --sidebar-muted: #9ca3af;
+  --sidebar-brand: #02634d;
+  --sidebar-hover: #f3f4f6;
+  --sidebar-active-bg: #ecfdf5;
+  --topbar-bg: #ffffff;
+  --topbar-border: #e5e7eb;
+  --topbar-search-bg: #f3f4f6;
+
+  /* Chat accents (light) */
+  --chat-accent: #02634d;
+  --chat-accent-strong: #024e3a;
+  --chat-surface: #ffffff;
+  --chat-surface-2: #f6faf8;
+
+  /* Brand identity */
+  --brand: var(--brand-500);
+  --brand-hover: #014d3c;
+
+  /* Fonts (wired to next/font vars in layout) */
+  --font-ui: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-nunito), var(--font-inter), system-ui, sans-serif;
+  --font-mono-stack: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
 }
 
+[data-theme="dark"] {
+  --brand: #4ade80;
+  --brand-hover: #22c55e;
+  --sidebar-brand: #4ade80;
+  --chat-accent: #4ade80;
+  --chat-accent-strong: #22c55e;
+
+  --up: #4ade80;
+  --up-soft: #4ade8024;
+  --down: #f87171;
+  --down-soft: #f8717124;
+
+  /* Surfaces (dark) */
+  --bg: #0d0d0d;
+  --bg-soft: #141414;
+  --bg-muted: #111111;
+  --surface: #141a18;
+  --surface-2: #1a2220;
+  --border: #24302b;
+  --border-soft: #2a2a2a;
+  --divider: #24302b;
+
+  /* Foreground (dark) */
+  --fg: #e4e6e4;
+  --fg-strong: #f3f4f6;
+  --fg-muted: #b0b0b0;
+  --fg-subtle: #9ca3af;
+  --fg-faint: #666666;
+
+  /* Sidebar / topbar (dark) */
+  --sidebar-bg: #111111;
+  --sidebar-border: #2a2a2a;
+  --sidebar-text: #e4e6e4;
+  --sidebar-muted: #777777;
+  --sidebar-hover: #1a1a1a;
+  --sidebar-active-bg: #0d2818;
+  --topbar-bg: #111111;
+  --topbar-border: #2a2a2a;
+  --topbar-search-bg: #1a1a1a;
+
+  /* Chat (dark) */
+  --chat-surface: #0e1311;
+  --chat-surface-2: #131a17;
+}
+
+/* Map tokens into Tailwind v4 utilities (bg-brand, text-up, etc.) */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: var(--brand);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-hold: var(--hold);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-strong: var(--fg-strong);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-fg-faint: var(--fg-faint);
+
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono-stack);
+
+  --radius-card: var(--radius);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+}
+
+::selection {
+  background: var(--brand-300);
+  color: #04130d;
+}
+
+/* Scrollbars */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-faint);
+}
+
+/* Utility helpers */
+.brand-gradient {
+  background: var(--brand-gradient);
+}
+.text-gradient {
+  background: var(--brand-gradient-r);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Ticker marquee */
+@keyframes ticker-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-ticker {
+  animation: ticker-marquee 40s linear infinite;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@keyframes pulse-live {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: pulse-live 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--fg) 6%, transparent),
+    transparent
+  );
+  animation: shimmer 1.6s infinite;
 }
