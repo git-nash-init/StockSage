@@ -265,7 +265,12 @@ export async function searchSymbols(query: string) {
   try {
     const res: any = await yf.search(query);
     return (res.quotes as any[])
-      .filter((q) => q.symbol && (q.exchange === "NSI" || q.symbol.endsWith(".NS") || q.symbol.endsWith(".BO")))
+      .filter(
+        (q) =>
+          q.symbol &&
+          (q.exchange === "NSI" || q.symbol.endsWith(".NS") || q.symbol.endsWith(".BO")) &&
+          (!q.quoteType || q.quoteType === "EQUITY"),
+      )
       .slice(0, 8)
       .map((q) => ({ symbol: fromYahoo(q.symbol), name: q.longname || q.shortname || q.symbol, exchange: q.exchange }));
   } catch {

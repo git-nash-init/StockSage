@@ -107,4 +107,120 @@ export interface AgentPersona {
   emoji: string;
   stance: "bull" | "bear" | "neutral";
   blurb: string;
+  /** Which committee depth tiers include this persona. */
+  tier: "snapshot" | "balanced" | "deep";
+}
+
+export interface CommitteeVerdictRow {
+  id: string;
+  symbol: string;
+  name: string;
+  rating: "BUY" | "HOLD" | "AVOID";
+  tally: string;
+  summary: string;
+  depth: string;
+  created_at: string;
+}
+
+/* ============================================================
+   Phase F — Stock Detail, scoring & sector types
+   Synthetic India-specific data is generated deterministically
+   in lib/data/*; everything below is illustrative, not real.
+   ============================================================ */
+
+/** EvenStocks-style composite score (0–10 each). */
+export interface EvenStockScore {
+  overall: number;
+  valuation: number;
+  quality: number;
+  fundamental: number;
+  growth: number;
+  label: "STRONG" | "MODERATE" | "WEAK";
+}
+
+/** Algorithmic technical classification badges. */
+export interface Scorecard {
+  minervini: number; // 0–8
+  rsRank: number; // 1–100
+  rsiRegime: "Bull" | "Bear" | "Neutral";
+  trendAdx: number;
+  canSlim: number; // 0–4
+  supertrend: "Up" | "Down";
+  volumeFlow: "Up" | "Down";
+}
+
+/** One row of the 8-point investment checklist. */
+export interface ChecklistItem {
+  key: string;
+  label: string;
+  status: "good" | "bad" | "neutral";
+  verdict: string;
+  detail: string;
+}
+
+/** A generic financial statement table (period columns × metric rows). */
+export interface FinancialsTable {
+  columns: string[];
+  rows: { label: string; values: number[]; isPct?: boolean }[];
+}
+
+export interface FinancialsBundle {
+  quarterly: FinancialsTable;
+  profitLoss: FinancialsTable;
+  balanceSheet: FinancialsTable;
+  cashFlow: FinancialsTable;
+  ratios: FinancialsTable;
+}
+
+export interface ShareholdingRow {
+  period: string;
+  promoter: number;
+  fii: number;
+  dii: number;
+  public: number;
+}
+
+export interface CompoundedRow {
+  metric: string;
+  y1: number;
+  y3: number;
+  y5: number;
+  y10: number;
+}
+
+/** The full payload behind /stock/[ticker]. */
+export interface StockDetail {
+  analysis: StockAnalysis;
+  sector: string;
+  industry: string;
+  about: string;
+  score: EvenStockScore;
+  scorecard: Scorecard;
+  checklist: ChecklistItem[];
+  financials: FinancialsBundle;
+  shareholding: ShareholdingRow[];
+  compounded: CompoundedRow[];
+  similar: { symbol: string; name: string }[];
+  strengths: string[];
+  weaknesses: string[];
+  synthetic: boolean;
+}
+
+export interface IndustryRow {
+  industry: string;
+  sector: string;
+  marketCapCr: number;
+  stocks: number;
+  pe: number;
+  changePct: number;
+  salesGrowth: number;
+}
+
+export interface SectorRow {
+  sector: string;
+  changePct: number;
+  industries: number;
+  stocks: number;
+  marketCapCr: number;
+  pe: number;
 }

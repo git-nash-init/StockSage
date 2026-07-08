@@ -1,6 +1,6 @@
 import "server-only";
 import { google } from "@ai-sdk/google";
-import { generateText, Output } from "ai";
+import { generateText, streamObject, Output } from "ai";
 import { z } from "zod";
 import type { StockAnalysis, AgentPersona, Holding } from "@/lib/types";
 
@@ -154,5 +154,117 @@ export async function reviewPortfolio(
     return output.bullets;
   } catch {
     return [];
+  }
+}
+
+/* ---------- streaming investment committee (4-stage pipeline) ---------- */
+
+const TakeSchema = z.object({
+  id: z.string(),
+  stance: z.enum(["bull", "bear", "neutral"]),
+  text: z.string().describe("1-2 sentences in this persona's voice"),
+});
+
+/**
+ * Streams one persona `take` at a time as the model generates them (DEBATE stage).
+ * Consume via `.elementStream` — each element resolves as soon as that array item is complete.
+ */
+export function streamCommitteeTakes(base: StockAnalysis, personas: AgentPersona[]) {
+  const facts = {
+    name: base.name,
+    symbol: base.symbol,
+    price: base.price,
+    signal: base.signal,
+    scores: base.scores,
+    techChips: base.techChips.map((c) => c.label),
+    fundamentals: base.fundamentals,
+    returns: base.returns,
+  };
+  return streamObject({
+    model: model(),
+    system: DISCLAIMER,
+    output: "array",
+    schema: TakeSchema,
+    prompt:
+      `Convene an investment committee on ${base.name} (${base.symbol}). Verified data:\n` +
+      JSON.stringify(facts, null, 2) +
+      `\n\nOne take per persona below, keyed by id, answered in-character, 1-2 sentences, grounded in the data:\n` +
+      personas.map((p) => `- ${p.id}: ${p.name}, ${p.role} — ${p.blurb}`).join("\n"),
+  });
+}
+
+const VerdictWithRiskSchema = z.object({
+  riskFlags: z.array(z.string()).min(2).max(4).describe("Concrete risk bullets grounded in the data"),
+  verdict: z.object({
+    rating: z.enum(["BUY", "HOLD", "AVOID"]),
+    tally: z.string().describe("e.g. '3 Hold / 2 Avoid'"),
+    summary: z.string().describe("2-3 sentence synthesis of the debate"),
+  }),
+});
+export type VerdictWithRisk = z.infer<typeof VerdictWithRiskSchema>;
+
+/** RISK + SUMMARY stage: synthesizes the streamed takes into risk flags + a final verdict. */
+export async function committeeVerdictWithRisk(
+  base: StockAnalysis,
+  takes: { id: string; stance: string; text: string }[],
+): Promise<VerdictWithRisk | null> {
+  try {
+    const { output } = await generateText({
+      model: model(),
+      system: DISCLAIMER,
+      output: Output.object({ schema: VerdictWithRiskSchema }),
+      prompt:
+        `Here is the committee debate on ${base.name} (${base.symbol}) (price ${base.price}, signal ${base.signal}):\n` +
+        JSON.stringify(takes, null, 2) +
+        `\n\nFirst list 2-4 concrete risk flags grounded in the debate and the data. ` +
+        `Then give the committee verdict (BUY/HOLD/AVOID), the tally across stances, and a 2-3 sentence synthesis. No personalised advice.`,
+    });
+    return output;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- chart narrative (Advanced Chart AI Analysis + candle click) ---------- */
+
+export interface ChartNarrativeInput {
+  symbol: string;
+  name: string;
+  price: number;
+  changePct: number;
+  techChips: string[];
+  patterns: string[];
+  srLevels: { label: string; price: number; type: "support" | "resistance" }[];
+  /** When set, the user clicked a specific candle — focus the narrative on that date. */
+  focusCandle?: { date: string; open: number; high: number; low: number; close: number; changePct: number };
+}
+
+export async function chartNarrative(input: ChartNarrativeInput): Promise<string> {
+  try {
+    const facts = {
+      name: input.name,
+      symbol: input.symbol,
+      price: input.price,
+      changePct: input.changePct,
+      techChips: input.techChips,
+      detectedPatterns: input.patterns,
+      supportResistance: input.srLevels,
+      clickedCandle: input.focusCandle ?? null,
+    };
+    const { text } = await generateText({
+      model: model(),
+      system: DISCLAIMER + " Read the chart data provided and explain what it shows in plain English.",
+      prompt: input.focusCandle
+        ? `The user clicked the candle for ${input.name} (${input.symbol}) on ${input.focusCandle.date}. ` +
+          `Chart context:\n${JSON.stringify(facts, null, 2)}\n\n` +
+          `In 2-3 sentences, explain what likely happened that day using the OHLC move, nearby support/resistance, ` +
+          `and technical posture. Be clear this is inferred from price action, not confirmed news.`
+        : `Read this technical chart setup for ${input.name} (${input.symbol}):\n${JSON.stringify(facts, null, 2)}\n\n` +
+          `In 3-4 sentences, describe the trend, any detected chart patterns, and the nearest support/resistance ` +
+          `levels to watch. Grounded in the data only — no price targets or advice.`,
+    });
+    return text.trim();
+  } catch {
+    return "I couldn't reach the AI service just now. Please try again in a moment.";
   }
 }

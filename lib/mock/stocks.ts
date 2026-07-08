@@ -75,11 +75,21 @@ export const INDICES: IndexQuote[] = [
 ];
 
 export const AGENTS: AgentPersona[] = [
-  { id: "value", name: "Aarav", role: "Value Investor", emoji: "📜", stance: "bear", blurb: "Hunts for margin of safety; wary of rich multiples and thin earnings cover." },
-  { id: "momentum", name: "Vihaan", role: "Momentum Trader", emoji: "🚀", stance: "neutral", blurb: "Trades trend and relative strength; respects the 200-DMA above all." },
-  { id: "quant", name: "Riya", role: "Quant Analyst", emoji: "🧮", stance: "neutral", blurb: "Scores factors — value, quality, low-vol — and ranks the cross-section." },
-  { id: "risk", name: "Kabir", role: "Risk Manager", emoji: "🛡️", stance: "bear", blurb: "Sizes the downside first: drawdown, leverage, and liquidity tail risk." },
-  { id: "macro", name: "Ananya", role: "Macro Strategist", emoji: "🌏", stance: "bull", blurb: "Connects rates, rupee and sector rotation to the single-stock thesis." },
+  // Snapshot tier (fastest — 2 analysts)
+  { id: "value", name: "Aarav", role: "Value Investor", emoji: "📜", stance: "bear", tier: "snapshot", blurb: "Hunts for margin of safety; wary of rich multiples and thin earnings cover." },
+  { id: "momentum", name: "Vihaan", role: "Momentum Trader", emoji: "🚀", stance: "neutral", tier: "snapshot", blurb: "Trades trend and relative strength; respects the 200-DMA above all." },
+  // Balanced tier (+3 — recommended, 5 total)
+  { id: "quant", name: "Riya", role: "Quant Analyst", emoji: "🧮", stance: "neutral", tier: "balanced", blurb: "Scores factors — value, quality, low-vol — and ranks the cross-section." },
+  { id: "risk", name: "Kabir", role: "Risk Manager", emoji: "🛡️", stance: "bear", tier: "balanced", blurb: "Sizes the downside first: drawdown, leverage, and liquidity tail risk." },
+  { id: "macro", name: "Ananya", role: "Macro Strategist", emoji: "🌏", stance: "bull", tier: "balanced", blurb: "Connects rates, rupee and sector rotation to the single-stock thesis." },
+  // Deep tier (+7 — full committee, 12 total)
+  { id: "technical", name: "Rohan", role: "Technical Analyst", emoji: "📈", stance: "neutral", tier: "deep", blurb: "Reads price action, RSI/MACD and chart patterns for the near-term setup." },
+  { id: "fundamental", name: "Diya", role: "Fundamental Analyst", emoji: "📊", stance: "neutral", tier: "deep", blurb: "Digs into revenue quality, margins, and balance-sheet strength." },
+  { id: "esg", name: "Ishaan", role: "ESG Analyst", emoji: "🌱", stance: "neutral", tier: "deep", blurb: "Weighs governance, disclosure quality, and sustainability tailwinds/risks." },
+  { id: "contrarian", name: "Meera", role: "Contrarian", emoji: "🎭", stance: "bear", tier: "deep", blurb: "Argues the case the crowd is missing — fades consensus when it's too one-sided." },
+  { id: "growth", name: "Arjun", role: "Growth Investor", emoji: "🌳", stance: "bull", tier: "deep", blurb: "Backs durable revenue compounding over near-term multiple concerns." },
+  { id: "income", name: "Priya", role: "Income Investor", emoji: "🏦", stance: "neutral", tier: "deep", blurb: "Focused on dividend cover, payout consistency, and capital return." },
+  { id: "sector", name: "Karan", role: "Sector Specialist", emoji: "🏭", stance: "neutral", tier: "deep", blurb: "Benchmarks the stock against its industry peer set and cycle position." },
 ];
 
 export const SAMPLE_HOLDINGS: Holding[] = [
@@ -95,6 +105,137 @@ export const PROMPT_SUGGESTIONS = [
   { icon: "⚡", text: "What's moving Adani Enterprises?", q: "What's moving Adani Enterprises today?" },
   { icon: "📊", text: "Compare HDFC Bank vs ICICI Bank", q: "Compare HDFC Bank vs ICICI Bank on fundamentals" },
   { icon: "🔎", text: "Is Infosys cheap right now?", q: "Is Infosys cheap right now on valuation?" },
+];
+
+/** Curated prompt library — grouped by theme for /prompts. */
+export interface PromptGroup {
+  id: string;
+  title: string;
+  blurb: string;
+  prompts: string[];
+}
+
+export const PROMPT_LIBRARY: PromptGroup[] = [
+  {
+    id: "movers",
+    title: "Today's Movers",
+    blurb: "Why a stock or index is moving right now.",
+    prompts: [
+      "Why is HDFC Bank moving today?",
+      "What's driving Reliance Industries today?",
+      "Why is Adani Enterprises volatile this week?",
+      "What's behind the Nifty 50 move today?",
+      "Why is Tata Motors up/down today?",
+    ],
+  },
+  {
+    id: "earnings",
+    title: "Earnings",
+    blurb: "Quarterly verdicts, concall takeaways, peer reads.",
+    prompts: [
+      "TCS — last quarter's verdict",
+      "Infosys earnings: beat or miss?",
+      "Key takeaways from the latest Reliance concall",
+      "How did HDFC Bank's margins trend last quarter?",
+      "Maruti Suzuki quarterly performance breakdown",
+    ],
+  },
+  {
+    id: "macro",
+    title: "Macro India",
+    blurb: "RBI, inflation, budget, flows and crude.",
+    prompts: [
+      "What did the last RBI MPC mean for banks?",
+      "How is India CPI trending and what's the impact?",
+      "Union Budget winners and losers",
+      "How do crude oil prices affect Indian markets?",
+      "Latest FII vs DII flows — what's the read?",
+    ],
+  },
+  {
+    id: "sectors",
+    title: "Sectors",
+    blurb: "Sector outlooks across the market.",
+    prompts: [
+      "IT sector outlook for the next year",
+      "Banking credit growth — where are we in the cycle?",
+      "Auto sector: is the upcycle intact?",
+      "Pharma sector tailwinds and risks",
+      "Realty sector — is the run sustainable?",
+    ],
+  },
+  {
+    id: "compare",
+    title: "Compare",
+    blurb: "Head-to-head fundamental comparisons.",
+    prompts: [
+      "Tata Motors vs M&M",
+      "HDFC Bank vs ICICI Bank",
+      "TCS vs Infosys vs Wipro",
+      "Asian Paints vs Berger Paints",
+      "L&T vs Siemens",
+    ],
+  },
+  {
+    id: "beginner",
+    title: "Beginner",
+    blurb: "Plain-English explainers of the basics.",
+    prompts: [
+      "What is the P/E ratio in simple terms?",
+      "How do mutual funds work?",
+      "Large-cap vs mid-cap vs small-cap?",
+      "What is the Sensex and how is it calculated?",
+      "How is tax on equity gains calculated in India?",
+    ],
+  },
+  {
+    id: "charts",
+    title: "Charts & TA",
+    blurb: "Technical screens and chart reads.",
+    prompts: [
+      "Which large-caps are oversold on RSI?",
+      "Stocks breaking multi-year highs",
+      "Quality names trading below their 200-DMA",
+      "Where is unusual volume showing up today?",
+      "Nifty support and resistance levels",
+    ],
+  },
+  {
+    id: "longterm",
+    title: "Long-term",
+    blurb: "Compounders, moats and dividend payers.",
+    prompts: [
+      "Quality compounders for the long term",
+      "Companies with durable economic moats",
+      "Stocks with 20%+ ROCE consistently",
+      "Reliable dividend-paying large-caps",
+      "Where are we in the current market cycle?",
+    ],
+  },
+  {
+    id: "funds",
+    title: "IPO / MF / ETF",
+    blurb: "Primary market, funds and index products.",
+    prompts: [
+      "What are the upcoming IPOs?",
+      "How have recent IPOs performed?",
+      "Good SIP mutual funds to research",
+      "Low-cost index ETFs in India",
+      "What is a flexi-cap fund?",
+    ],
+  },
+  {
+    id: "portfolio",
+    title: "Portfolio",
+    blurb: "Health checks and housekeeping.",
+    prompts: [
+      "Is my portfolio too concentrated?",
+      "How should I think about rebalancing?",
+      "Why is one holding dragging my returns?",
+      "What is tax-loss harvesting?",
+      "How diversified should a retail portfolio be?",
+    ],
+  },
 ];
 
 /** A fully worked analysis card — mirrors the real Reliance output captured live. */
