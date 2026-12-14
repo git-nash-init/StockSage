@@ -10,6 +10,7 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { useUI } from "@/components/layout/ui-context";
 import { useUser } from "@/lib/use-user";
+import { isDemo } from "@/lib/demo";
 import { cn } from "@/lib/utils";
 import { StockSearchModal } from "@/components/layout/StockSearchModal";
 
@@ -215,6 +216,20 @@ export function TopBar() {
           );
         })}
       </div>
+
+      {isDemo && (
+        <span
+          className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+          style={{
+            background: "var(--glass-bg-subtle)",
+            border:     "1px solid var(--glass-border)",
+            color:      "var(--fg-subtle)",
+          }}
+          title="Sample account and sample data. Nothing you do here is saved."
+        >
+          Demo data
+        </span>
+      )}
 
       {/* Actions */}
       <div className="flex items-center gap-0.5">

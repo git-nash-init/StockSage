@@ -3,9 +3,20 @@ import { google } from "@ai-sdk/google";
 import { generateText, streamObject, Output } from "ai";
 import { z } from "zod";
 import type { StockAnalysis, AgentPersona, Holding } from "@/lib/types";
+import {
+  sampleChatAnswer,
+  sampleCommittee,
+  sampleCommitteeStream,
+  sampleVerdictWithRisk,
+  samplePortfolioReview,
+  sampleChartNarrative,
+} from "@/lib/ai/sample";
 
 const MODEL = "gemini-2.5-flash";
 const model = () => google(MODEL);
+
+/** False on the hosted demo, where no key is set: every function below then returns a sample answer. */
+const hasAi = !!process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 
 const DISCLAIMER =
   "You are Sage, an AI equity-research assistant for Indian (NSE/BSE) retail investors. " +
@@ -22,6 +33,7 @@ const NarrativeSchema = z.object({
 
 /** Replace the deterministic snapshot/signal with Gemini reasoning over the real numbers. */
 export async function enrichAnalysis(query: string, base: StockAnalysis): Promise<StockAnalysis> {
+  if (!hasAi) return base;
   try {
     const facts = {
       name: base.name,
@@ -62,6 +74,7 @@ export async function enrichAnalysis(query: string, base: StockAnalysis): Promis
 /* ---------- free-form chat ---------- */
 
 export async function chatAnswer(query: string): Promise<string> {
+  if (!hasAi) return sampleChatAnswer();
   try {
     const { text } = await generateText({
       model: model(),
@@ -102,6 +115,7 @@ export async function runCommittee(
   base: StockAnalysis,
   personas: AgentPersona[],
 ): Promise<CommitteeResult | null> {
+  if (!hasAi) return sampleCommittee(base, personas);
   try {
     const facts = {
       name: base.name,
@@ -140,6 +154,7 @@ const PortfolioSchema = z.object({
 export async function reviewPortfolio(
   holdings: (Holding & { pnl: number; weight: number })[],
 ): Promise<string[]> {
+  if (!hasAi) return samplePortfolioReview(holdings);
   try {
     const { output } = await generateText({
       model: model(),
@@ -170,6 +185,7 @@ const TakeSchema = z.object({
  * Consume via `.elementStream` — each element resolves as soon as that array item is complete.
  */
 export function streamCommitteeTakes(base: StockAnalysis, personas: AgentPersona[]) {
+  if (!hasAi) return sampleCommitteeStream(base, personas);
   const facts = {
     name: base.name,
     symbol: base.symbol,
@@ -208,6 +224,7 @@ export async function committeeVerdictWithRisk(
   base: StockAnalysis,
   takes: { id: string; stance: string; text: string }[],
 ): Promise<VerdictWithRisk | null> {
+  if (!hasAi) return sampleVerdictWithRisk(base, takes);
   try {
     const { output } = await generateText({
       model: model(),
@@ -240,6 +257,7 @@ export interface ChartNarrativeInput {
 }
 
 export async function chartNarrative(input: ChartNarrativeInput): Promise<string> {
+  if (!hasAi) return sampleChartNarrative(input);
   try {
     const facts = {
       name: input.name,
