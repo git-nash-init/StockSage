@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Nunito, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider, themeScript } from "@/components/theme-provider";
+import { TimeMachineScroll } from "@/components/TimeMachineScroll";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", display: "swap" });
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full">
+        <TimeMachineScroll />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
